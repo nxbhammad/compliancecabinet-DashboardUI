@@ -241,23 +241,9 @@ const REPORTING_DEADLINES = [
   { name: '2Hawk LLC', state: 'OR', report: 'Excise Tax', dueDate: '03/31/2026', status: 'Past Due' },
 ]
 
-const DASHBOARD_NEW_LICENSES = [
-  { name: 'Folio Wine Company, LLC', state: 'WA', item: 'Direct Shipper Permit', license: 'WA-9912', activated: '04/02/2026' },
-  { name: '1 Matilda Wine Company, LLC', state: 'TX', item: 'Nonresident Seller', license: 'TX-4410', activated: '03/28/2026' },
-  { name: '2Hawk LLC', state: 'CO', item: 'Wine Direct Shipper', license: 'CO-1188', activated: '03/22/2026' },
-]
-
-const DASHBOARD_ACTIVITY = [
-  { title: 'License renewal is due soon', detail: 'California Type 02 license expires in 45 days.', time: '10 min ago', tone: 'warning' as const },
-  { title: 'Cellar change awaiting you', detail: '2Hawk LLC — EIN update needs approval.', time: '35 min ago', tone: 'action' as const },
-  { title: 'Work Stop enabled', detail: '2Hawk LLC marked Work Stop by AD.', time: '2 hours ago', tone: 'danger' as const },
-  { title: 'New account activity', detail: 'A new compliance comment was added by GL.', time: 'Yesterday', tone: 'info' as const },
-]
-
 const DASHBOARD_QUICK_LINKS = [
   { label: 'The Cellar', hint: 'Approvals & change requests', nav: 'The Cellar' as const, Icon: Wine },
   { label: 'Query', hint: 'Licenses, renewals, Work Stop', nav: 'Query' as const, Icon: Search },
-  { label: 'Pipeline', hint: 'Prospects & my tasks', nav: 'Pipeline' as const, Icon: Filter },
   { label: 'Companies', hint: 'Clients & assignments', nav: 'Companies' as const, Icon: Building2 },
 ]
 
@@ -8197,12 +8183,11 @@ type DashboardWidgetKey =
   | 'companies'
   | 'renewals'
   | 'reporting'
-  | 'workStops'
   | 'actionItems'
   | 'pipelineTasks'
-  | 'newLicenses'
-  | 'activity'
   | 'quickLinks'
+
+type SummaryCardKey = 'pastDueRenewals' | 'renewingSoon' | 'pastDueReports' | 'myActionItems'
 
 type DashboardWidgetMeta = {
   key: DashboardWidgetKey
@@ -8211,17 +8196,28 @@ type DashboardWidgetMeta = {
   role?: 'licensing' | 'reporting'
 }
 
+type SummaryCardMeta = {
+  key: SummaryCardKey
+  label: string
+  description: string
+  role?: 'licensing' | 'reporting'
+}
+
 const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
-  { key: 'summary', label: 'Summary cards', description: 'Counts for renewals, reports, and action items' },
+  { key: 'summary', label: 'Summary cards', description: 'Choose which count cards appear at the top' },
   { key: 'companies', label: 'My Companies', description: 'Assigned and favorited companies with alerts' },
-  { key: 'renewals', label: 'Licensing renewals', description: 'Renewals due in the next 30 days', role: 'licensing' },
-  { key: 'reporting', label: 'Reporting deadlines', description: 'Upcoming and past-due reports', role: 'reporting' },
-  { key: 'workStops', label: 'Work Stop & Pending', description: 'Companies flagged Work Stop or Pending' },
+  { key: 'renewals', label: 'Licensing renewals', description: 'Renewals for companies where you are the assigned specialist', role: 'licensing' },
+  { key: 'reporting', label: 'Reporting deadlines', description: 'Deadlines for companies where you are the assigned specialist', role: 'reporting' },
   { key: 'actionItems', label: 'Cellar action items', description: 'Change requests waiting for your approval' },
-  { key: 'newLicenses', label: 'New active licenses', description: 'Recently activated licenses', role: 'licensing' },
-  { key: 'pipelineTasks', label: 'Pipeline my tasks', description: 'Open pipeline follow-ups' },
-  { key: 'activity', label: 'Recent activity', description: 'Latest renewals, Cellar, and Work Stop updates' },
-  { key: 'quickLinks', label: 'Quick links', description: 'Shortcuts to Cellar, Query, Pipeline, Companies' },
+  { key: 'pipelineTasks', label: 'Pipeline my tasks', description: 'Open pipeline follow-ups (hidden if you do not use Pipeline)' },
+  { key: 'quickLinks', label: 'Quick links', description: 'Shortcuts to Cellar, Query, and Companies' },
+]
+
+const SUMMARY_CARD_CATALOG: SummaryCardMeta[] = [
+  { key: 'pastDueRenewals', label: 'Past Due Renewals', description: 'Licensing renewals past due', role: 'licensing' },
+  { key: 'renewingSoon', label: 'Renewing Soon', description: 'Licensing renewals in the next 30 days', role: 'licensing' },
+  { key: 'pastDueReports', label: 'Past Due Reports', description: 'Reporting deadlines that need attention', role: 'reporting' },
+  { key: 'myActionItems', label: 'My Action Items', description: 'Pending Cellar requests assigned to you' },
 ]
 
 const DEFAULT_WIDGET_ORDER: DashboardWidgetKey[] = DASHBOARD_WIDGET_CATALOG.map(w => w.key)
@@ -8231,12 +8227,16 @@ const DEFAULT_WIDGET_ENABLED: Record<DashboardWidgetKey, boolean> = {
   companies: true,
   renewals: true,
   reporting: true,
-  workStops: true,
   actionItems: true,
   pipelineTasks: false,
-  newLicenses: false,
-  activity: true,
   quickLinks: false,
+}
+
+const DEFAULT_SUMMARY_CARDS: Record<SummaryCardKey, boolean> = {
+  pastDueRenewals: true,
+  renewingSoon: true,
+  pastDueReports: true,
+  myActionItems: true,
 }
 
 function DashboardPage({
@@ -8260,17 +8260,22 @@ function DashboardPage({
 }) {
   const actionItemCount = actionItems.length
   const [widgetsOpen, setWidgetsOpen] = useState(false)
+  const [summaryCardsExpanded, setSummaryCardsExpanded] = useState(true)
 
   const [savedOrder, setSavedOrder] = useState<DashboardWidgetKey[]>(DEFAULT_WIDGET_ORDER)
   const [savedEnabled, setSavedEnabled] = useState<Record<DashboardWidgetKey, boolean>>(DEFAULT_WIDGET_ENABLED)
+  const [savedSummaryCards, setSavedSummaryCards] = useState<Record<SummaryCardKey, boolean>>(DEFAULT_SUMMARY_CARDS)
   const [draftOrder, setDraftOrder] = useState<DashboardWidgetKey[]>(DEFAULT_WIDGET_ORDER)
   const [draftEnabled, setDraftEnabled] = useState<Record<DashboardWidgetKey, boolean>>(DEFAULT_WIDGET_ENABLED)
+  const [draftSummaryCards, setDraftSummaryCards] = useState<Record<SummaryCardKey, boolean>>(DEFAULT_SUMMARY_CARDS)
   const [dragKey, setDragKey] = useState<DashboardWidgetKey | null>(null)
   const [dragOverKey, setDragOverKey] = useState<DashboardWidgetKey | null>(null)
 
   const openWidgetsModal = () => {
     setDraftOrder([...savedOrder])
     setDraftEnabled({ ...savedEnabled })
+    setDraftSummaryCards({ ...savedSummaryCards })
+    setSummaryCardsExpanded(true)
     setWidgetsOpen(true)
   }
 
@@ -8283,8 +8288,14 @@ function DashboardPage({
   const saveWidgetsModal = () => {
     setSavedOrder([...draftOrder])
     setSavedEnabled({ ...draftEnabled })
+    setSavedSummaryCards({ ...draftSummaryCards })
     closeWidgetsModal()
   }
+
+  const widgetsDirty =
+    JSON.stringify(draftOrder) !== JSON.stringify(savedOrder) ||
+    JSON.stringify(draftEnabled) !== JSON.stringify(savedEnabled) ||
+    JSON.stringify(draftSummaryCards) !== JSON.stringify(savedSummaryCards)
 
   const widgetOrderIndex = (key: DashboardWidgetKey) => {
     const idx = savedOrder.indexOf(key)
@@ -8295,26 +8306,20 @@ function DashboardPage({
   const showReporting = savedEnabled.reporting
   const showSummary = savedEnabled.summary
   const showCompanies = savedEnabled.companies
-  const showWorkStops = savedEnabled.workStops
   const showActionItems = savedEnabled.actionItems
   const showPipelineTasks = savedEnabled.pipelineTasks
-  const showNewLicenses = savedEnabled.newLicenses
-  const showActivity = savedEnabled.activity
   const showQuickLinks = savedEnabled.quickLinks
 
-  // Assigned OR favorited → same dashboard visibility (no duplicates by company name)
+  // My Companies: assigned OR favorited. Renewals/reporting: assigned specialist only.
   const visibleCompanies = favorites.filter(c => c.assigned || c.starred)
   const favoritedCount = favorites.filter(c => c.starred).length
-  const visibleNames = new Set(visibleCompanies.map(c => c.name))
-  const scopedRenewals = RENEWALS.filter(r => visibleNames.has(r.name))
+  const assignedNames = new Set(favorites.filter(c => c.assigned).map(c => c.name))
+  const scopedRenewals = RENEWALS.filter(r => assignedNames.has(r.name))
   const pastDueCount = scopedRenewals.filter(r => r.actionDays === 'Expired').length
   const renewingSoonCount = scopedRenewals.filter(r => r.actionDays !== 'Expired').length
-  const scopedReports = REPORTING_DEADLINES.filter(r => visibleNames.has(r.name))
+  const scopedReports = REPORTING_DEADLINES.filter(r => assignedNames.has(r.name))
   const pastDueReports = scopedReports.filter(r => r.status === 'Past Due').length
-  const dueSoonReports = scopedReports.filter(r => r.status === 'Due Soon').length
-  const workStopCompanies = visibleCompanies.filter(c => c.alertStatus === 'Work Stop' || c.alertStatus === 'Pending')
   const openPipelineTasks = PIPELINE_TASKS.filter(t => !t.completed)
-  const scopedNewLicenses = DASHBOARD_NEW_LICENSES.filter(r => visibleNames.has(r.name))
 
   const moveDraftWidget = (fromKey: DashboardWidgetKey, toKey: DashboardWidgetKey) => {
     if (fromKey === toKey) return
@@ -8333,14 +8338,12 @@ function DashboardPage({
     const turningOff = draftEnabled[key]
     setDraftEnabled(prev => ({ ...prev, [key]: !prev[key] }))
     if (turningOff) {
-      // Off widgets sink to the bottom of the list
       setDraftOrder(prev => {
         const next = prev.filter(k => k !== key)
         next.push(key)
         return next
       })
     } else {
-      // On again → sit above the off widgets
       setDraftOrder(prev => {
         const without = prev.filter(k => k !== key)
         const insertAt = without.findIndex(k => !draftEnabled[k])
@@ -8348,6 +8351,10 @@ function DashboardPage({
         return without
       })
     }
+  }
+
+  const toggleDraftSummaryCard = (key: SummaryCardKey) => {
+    setDraftSummaryCards(prev => ({ ...prev, [key]: !prev[key] }))
   }
 
   const favCols = useTableColumns([
@@ -8376,24 +8383,40 @@ function DashboardPage({
     { key: 'status', label: 'Status' },
   ])
 
-  const licensingStats = [
-    { label: 'New Active Licenses', value: '24', change: '+2 this month', color: 'bg-[#12518c]/10 text-[#12518c]', onClick: () => onOpenQuery('licenses') },
-    { label: 'Past Due Renewals', value: String(pastDueCount), change: 'Renewal timing past due', color: 'bg-danger-light text-danger', onClick: () => onOpenQuery('licenses') },
-    { label: 'Renewing Soon', value: String(renewingSoonCount || 12), change: 'Next 30 days', color: 'bg-[#e1c16e]/15 text-[#a1802b]', onClick: () => onOpenQuery('licenses') },
-    { label: 'My Action Items', value: String(actionItemCount), change: 'Pending Cellar requests', color: 'bg-[#BBDCFC] text-[#3B4A59]', onClick: onOpenActionItems },
-  ]
+  const summaryCardDefs: Record<SummaryCardKey, { label: string; value: string; change: string; color: string; onClick: () => void }> = {
+    pastDueRenewals: {
+      label: 'Past Due Renewals',
+      value: String(pastDueCount),
+      change: 'Renewal timing past due',
+      color: 'bg-danger-light text-danger',
+      onClick: () => onOpenQuery('licenses'),
+    },
+    renewingSoon: {
+      label: 'Renewing Soon',
+      value: String(renewingSoonCount || 12),
+      change: 'Next 30 days',
+      color: 'bg-[#e1c16e]/15 text-[#a1802b]',
+      onClick: () => onOpenQuery('licenses'),
+    },
+    pastDueReports: {
+      label: 'Past Due Reports',
+      value: String(pastDueReports),
+      change: 'Needs attention',
+      color: 'bg-danger-light text-danger',
+      onClick: () => {},
+    },
+    myActionItems: {
+      label: 'My Action Items',
+      value: String(actionItemCount),
+      change: 'Pending Cellar requests',
+      color: 'bg-[#BBDCFC] text-[#3B4A59]',
+      onClick: onOpenActionItems,
+    },
+  }
 
-  const reportingStats = [
-    { label: 'Past Due Reports', value: String(pastDueReports), change: 'Needs attention', color: 'bg-danger-light text-danger', onClick: () => {} },
-    { label: 'Due Soon', value: String(dueSoonReports), change: 'Next 30 days', color: 'bg-[#e1c16e]/15 text-[#a1802b]', onClick: () => {} },
-    { label: 'My Action Items', value: String(actionItemCount), change: 'Pending Cellar requests', color: 'bg-[#BBDCFC] text-[#3B4A59]', onClick: onOpenActionItems },
-  ]
-
-  const summaryCards = [
-    ...licensingStats.slice(0, 3),
-    reportingStats[0],
-    licensingStats[3],
-  ]
+  const summaryCards = SUMMARY_CARD_CATALOG
+    .filter(card => savedSummaryCards[card.key])
+    .map(card => summaryCardDefs[card.key])
 
   const visibilityLabel = (c: Favorite) => {
     if (c.assigned && c.starred) return 'Assigned + Favorite'
@@ -8407,7 +8430,7 @@ function DashboardPage({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Licensing and reporting in one place. Favorites and assignments share the same visibility.</p>
+          <p className="text-sm text-slate-500 mt-0.5">My Companies shows assigned or favorited. Renewals and reporting use assigned specialist only.</p>
         </div>
         <button
           type="button"
@@ -8428,8 +8451,15 @@ function DashboardPage({
         <AddressModalShell maxWidth="max-w-2xl" onClose={closeWidgetsModal}>
           <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3 border-b border-slate-100">
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-slate-900">Customize dashboard</h2>
-              <p className="text-sm text-slate-500 mt-1">Select widgets, drag to reorder, then save. Layout applies to your dashboard.</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg font-bold text-slate-900">Customize dashboard</h2>
+                {widgetsDirty && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#e1c16e]/25 text-[#8a6d24] border border-[#e1c16e]/40">
+                    Unsaved changes
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-slate-500 mt-1">Toggle widgets, drag the handle to reorder, then save. Drop target shows a dashed highlight.</p>
             </div>
             <button
               type="button"
@@ -8446,106 +8476,164 @@ function DashboardPage({
               const selected = draftEnabled[key]
               const isDragging = dragKey === key
               const isOver = dragOverKey === key && dragKey !== key
+              const isSummary = key === 'summary'
               return (
-                <div
-                  key={key}
-                  draggable
-                  onDragStart={e => {
-                    setDragKey(key)
-                    e.dataTransfer.effectAllowed = 'move'
-                    e.dataTransfer.setData('text/widget-key', key)
-                  }}
-                  onDragEnd={() => {
-                    setDragKey(null)
-                    setDragOverKey(null)
-                  }}
-                  onDragOver={e => {
-                    if (!dragKey) return
-                    e.preventDefault()
-                    setDragOverKey(key)
-                  }}
-                  onDrop={e => {
-                    e.preventDefault()
-                    const from = (e.dataTransfer.getData('text/widget-key') || dragKey) as DashboardWidgetKey
-                    if (from) moveDraftWidget(from, key)
-                    setDragKey(null)
-                    setDragOverKey(null)
-                  }}
-                  className={`w-full rounded-xl border px-4 py-3.5 transition-all ${
-                    selected
-                      ? 'border-[#12518c]/35 bg-[#12518c]/5 shadow-sm'
-                      : 'border-slate-200 bg-white'
-                  } ${isDragging ? 'opacity-50 ring-2 ring-[#12518c]/20' : ''} ${isOver ? 'border-[#12518c] border-dashed' : ''}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 text-slate-400 cursor-grab active:cursor-grabbing hover:bg-slate-100"
-                      title="Drag to reorder"
-                      aria-hidden
-                    >
-                      <GripVertical size={14} strokeWidth={1.5} aria-hidden />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleDraftWidget(key)}
-                      className="flex-1 min-w-0 text-left"
-                    >
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-sm font-semibold ${selected ? 'text-slate-900' : 'text-slate-600'}`}>{meta.label}</span>
-                        {meta.role && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                            {meta.role}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5 leading-snug">{meta.description}</p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleDraftWidget(key)}
-                      className={`shrink-0 w-10 h-6 rounded-full transition-colors relative ${
-                        selected ? 'bg-[#12518c]' : 'bg-slate-200'
-                      }`}
-                      aria-pressed={selected}
-                      aria-label={`${selected ? 'Hide' : 'Show'} ${meta.label}`}
-                    >
+                <div key={key} className="space-y-2">
+                  {isOver && (
+                    <div className="h-1.5 rounded-full bg-[#12518c]/70 mx-1" aria-hidden />
+                  )}
+                  <div
+                    draggable
+                    onDragStart={e => {
+                      setDragKey(key)
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/widget-key', key)
+                    }}
+                    onDragEnd={() => {
+                      setDragKey(null)
+                      setDragOverKey(null)
+                    }}
+                    onDragOver={e => {
+                      if (!dragKey) return
+                      e.preventDefault()
+                      setDragOverKey(key)
+                    }}
+                    onDrop={e => {
+                      e.preventDefault()
+                      const from = (e.dataTransfer.getData('text/widget-key') || dragKey) as DashboardWidgetKey
+                      if (from) moveDraftWidget(from, key)
+                      setDragKey(null)
+                      setDragOverKey(null)
+                    }}
+                    className={`w-full rounded-xl border px-4 py-3.5 transition-all ${
+                      selected
+                        ? 'border-[#12518c]/35 bg-[#12518c]/5 shadow-sm'
+                        : 'border-slate-200 bg-white'
+                    } ${isDragging ? 'opacity-40 scale-[0.98] ring-2 ring-[#12518c] shadow-md' : ''} ${isOver ? 'border-[#12518c] border-dashed bg-[#12518c]/10' : ''}`}
+                  >
+                    <div className="flex items-center gap-3">
                       <span
-                        className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                          selected ? 'translate-x-4' : ''
+                        className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 text-slate-400 cursor-grab active:cursor-grabbing hover:bg-slate-100"
+                        title="Drag to reorder"
+                        aria-hidden
+                      >
+                        <GripVertical size={14} strokeWidth={1.5} aria-hidden />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`text-sm font-semibold ${selected ? 'text-slate-900' : 'text-slate-600'}`}>{meta.label}</span>
+                          {meta.role && (
+                            <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                              {meta.role}
+                            </span>
+                          )}
+                          {isSummary && selected && (
+                            <button
+                              type="button"
+                              onClick={() => setSummaryCardsExpanded(v => !v)}
+                              className="text-[10px] font-semibold text-[#12518c] hover:underline"
+                            >
+                              {summaryCardsExpanded ? 'Hide cards' : 'Choose cards'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5 leading-snug">{meta.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleDraftWidget(key)}
+                        className={`shrink-0 w-10 h-6 rounded-full transition-colors relative ${
+                          selected ? 'bg-[#12518c]' : 'bg-slate-200'
                         }`}
-                      />
-                    </button>
+                        aria-pressed={selected}
+                        aria-label={`${selected ? 'Hide' : 'Show'} ${meta.label}`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            selected ? 'translate-x-4' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
+                  {isSummary && selected && summaryCardsExpanded && (
+                    <div className="ml-6 pl-3 border-l-2 border-[#12518c]/20 space-y-2">
+                      {SUMMARY_CARD_CATALOG.map(card => {
+                        const cardOn = draftSummaryCards[card.key]
+                        return (
+                          <div
+                            key={card.key}
+                            className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
+                              cardOn ? 'border-[#12518c]/25 bg-white' : 'border-slate-200 bg-slate-50'
+                            }`}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`text-sm font-medium ${cardOn ? 'text-slate-800' : 'text-slate-500'}`}>{card.label}</span>
+                                {card.role && (
+                                  <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                                    {card.role}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-500 mt-0.5">{card.description}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleDraftSummaryCard(card.key)}
+                              className={`shrink-0 w-9 h-5 rounded-full transition-colors relative ${
+                                cardOn ? 'bg-[#12518c]' : 'bg-slate-200'
+                              }`}
+                              aria-pressed={cardOn}
+                              aria-label={`${cardOn ? 'Hide' : 'Show'} ${card.label}`}
+                            >
+                              <span
+                                className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                                  cardOn ? 'translate-x-4' : ''
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )
             })}
           </div>
-          <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-slate-100 bg-slate-50/80 rounded-b-2xl">
-            <button
-              type="button"
-              onClick={closeWidgetsModal}
-              className="h-9 px-4 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={saveWidgetsModal}
-              className="h-9 px-4 rounded-lg bg-[#12518c] text-sm font-semibold text-white hover:bg-[#0e4173]"
-            >
-              Save dashboard
-            </button>
+          <div className="flex items-center justify-between gap-2 px-5 py-4 border-t border-slate-100 bg-slate-50/80 rounded-b-2xl">
+            <p className={`text-xs ${widgetsDirty ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>
+              {widgetsDirty ? 'Changes are not saved yet.' : 'No pending changes.'}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={closeWidgetsModal}
+                className="h-9 px-4 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveWidgetsModal}
+                disabled={!widgetsDirty}
+                className="h-9 px-4 rounded-lg bg-[#12518c] text-sm font-semibold text-white hover:bg-[#0e4173] disabled:opacity-40 disabled:pointer-events-none"
+              >
+                Save dashboard
+              </button>
+            </div>
           </div>
         </AddressModalShell>
       )}
 
       <PreviewFrame
-        token={`dashboard-${savedOrder.join('.')}-${Object.values(savedEnabled).map(v => (v ? 1 : 0)).join('')}`}
+        token={`dashboard-${savedOrder.join('.')}-${Object.values(savedEnabled).map(v => (v ? 1 : 0)).join('')}-${Object.values(savedSummaryCards).map(v => (v ? 1 : 0)).join('')}`}
         skeleton={<RecordsSkeleton stats tables={2} />}
       >
       <div className="flex flex-col">
-      {showSummary && (
-      <div style={{ order: widgetOrderIndex('summary') }} className={`grid grid-cols-2 ${summaryCards.length > 4 ? 'xl:grid-cols-5' : 'lg:grid-cols-4'} gap-4 mb-6`}>
+      {showSummary && summaryCards.length > 0 && (
+      <div style={{ order: widgetOrderIndex('summary') }} className={`grid grid-cols-2 ${summaryCards.length >= 4 ? 'lg:grid-cols-4' : summaryCards.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-4 mb-6`}>
         {summaryCards.map(stat => (
           <button
             key={stat.label}
@@ -8654,7 +8742,10 @@ function DashboardPage({
 
       {showLicensing && (
       <div style={{ order: widgetOrderIndex('renewals') }} className="mb-5">
-        <h2 className="text-base font-semibold text-slate-900 mb-3">Renewals Due in the Next 30 Days</h2>
+        <div className="flex items-center gap-2 mb-3">
+          <h2 className="text-base font-semibold text-slate-900">Renewals Due in the Next 30 Days</h2>
+          <span className="text-xs text-slate-400">Assigned specialist only</span>
+        </div>
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <TableSectionHeader title="Renewals Due in the Next 30 Days">
           <SearchInput placeholder="Search here…" />
@@ -8727,8 +8818,9 @@ function DashboardPage({
 
       {showReporting && (
       <div style={{ order: widgetOrderIndex('reporting') }} className="mb-5">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
           <h2 className="text-base font-semibold text-slate-900">Reporting Deadlines</h2>
+          <span className="text-xs text-slate-400">Assigned specialist only</span>
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#e1c16e]/20 text-[#8a6d24]">
             Placeholder — Reporting module
           </span>
@@ -8780,45 +8872,6 @@ function DashboardPage({
             </tbody>
           </table>
         </div>
-        </div>
-      </div>
-      )}
-
-      {showWorkStops && (
-      <div style={{ order: widgetOrderIndex('workStops') }} className="mb-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-slate-900">Work Stop & Pending Alerts</h2>
-            <span className="inline-flex min-w-[22px] h-5 px-1.5 rounded-full text-[10px] font-bold items-center justify-center bg-danger-light text-danger border border-danger-border">
-              {workStopCompanies.length}
-            </span>
-          </div>
-          <button type="button" onClick={() => onOpenQuery('workstop')} className="text-sm font-medium text-[#12518c] hover:text-[#0e4173]">
-            View in Query →
-          </button>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          {workStopCompanies.length === 0 ? (
-            <p className="px-5 py-8 text-sm text-slate-400 text-center">No Work Stop or Pending alerts on your companies.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {workStopCompanies.map(c => (
-                <li key={`${c.name}-alert`} className={`flex items-center justify-between gap-3 px-5 py-3.5 ${c.alertStatus === 'Work Stop' ? 'bg-danger-light/40' : ''}`}>
-                  <div className="min-w-0">
-                    <p className={`text-sm font-medium truncate ${c.alertStatus === 'Work Stop' ? 'text-danger' : 'text-slate-800'}`}>{c.name}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{visibilityLabel(c)}</p>
-                  </div>
-                  <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${
-                    c.alertStatus === 'Work Stop'
-                      ? 'bg-danger-light text-danger border-danger-border'
-                      : 'bg-[#e1c16e]/15 text-[#8a6d24] border-[#e1c16e]/40'
-                  }`}>
-                    {c.alertStatus}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
       )}
@@ -8881,43 +8934,6 @@ function DashboardPage({
       </div>
       )}
 
-      {showNewLicenses && (
-      <div style={{ order: widgetOrderIndex('newLicenses') }} className="mb-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <h2 className="text-base font-semibold text-slate-900">New Active Licenses</h2>
-          <button type="button" onClick={() => onOpenQuery('licenses')} className="text-sm font-medium text-[#12518c] hover:text-[#0e4173]">
-            View All →
-          </button>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="text-left text-xs font-semibold text-slate-500 px-5 py-3 uppercase tracking-wide">Company</th>
-                  <th className="text-left text-xs font-semibold text-slate-500 px-5 py-3 uppercase tracking-wide">State</th>
-                  <th className="text-left text-xs font-semibold text-slate-500 px-5 py-3 uppercase tracking-wide">Item</th>
-                  <th className="text-left text-xs font-semibold text-slate-500 px-5 py-3 uppercase tracking-wide">License #</th>
-                  <th className="text-left text-xs font-semibold text-slate-500 px-5 py-3 uppercase tracking-wide">Activated</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {scopedNewLicenses.map((r, i) => (
-                  <tr key={i} className="hover:bg-slate-50">
-                    <td className="px-5 py-3.5 text-sm font-medium text-[#12518c]">{r.name}</td>
-                    <td className="px-5 py-3.5"><span className="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">{r.state}</span></td>
-                    <td className="px-5 py-3.5 text-sm text-slate-600">{r.item}</td>
-                    <td className="px-5 py-3.5 text-sm font-mono text-slate-700">{r.license}</td>
-                    <td className="px-5 py-3.5 text-sm text-slate-500">{r.activated}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      )}
-
       {showPipelineTasks && (
       <div style={{ order: widgetOrderIndex('pipelineTasks') }} className="mb-5">
         <div className="flex items-center justify-between gap-3 mb-3">
@@ -8948,37 +8964,10 @@ function DashboardPage({
       </div>
       )}
 
-      {showActivity && (
-      <div style={{ order: widgetOrderIndex('activity') }} className="mb-5">
-        <h2 className="text-base font-semibold text-slate-900 mb-3">Recent Activity</h2>
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <ul className="divide-y divide-slate-100">
-            {DASHBOARD_ACTIVITY.map(item => (
-              <li key={item.title} className="flex gap-3 px-5 py-3.5 hover:bg-slate-50">
-                <span
-                  className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
-                    item.tone === 'danger' ? 'bg-danger'
-                      : item.tone === 'warning' ? 'bg-[#e1c16e]'
-                      : item.tone === 'action' ? 'bg-[#12518c]'
-                      : 'bg-slate-300'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">{item.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{item.detail}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">{item.time}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      )}
-
       {showQuickLinks && (
       <div style={{ order: widgetOrderIndex('quickLinks') }} className="mb-5">
         <h2 className="text-base font-semibold text-slate-900 mb-3">Quick Links</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           {DASHBOARD_QUICK_LINKS.map(({ label, hint, nav, Icon }) => (
             <button
               key={label}
