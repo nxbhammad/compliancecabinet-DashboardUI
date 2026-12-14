@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useContext, createContext, Children, Fragment, isValidElement, type ReactNode } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useContext, createContext, Children, isValidElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   LayoutGrid,
@@ -1331,19 +1331,18 @@ const COMPANY_LICENSES = [
   { id: 14, state: 'OR', cityCounty: '', func: 'Wholesale', item: 'Certificate of Authority', itemName: 'Certificate of Authority', licenseNo: 'OR-5510', renewalDue: '06/01/2026', expiration: '06/01/2026', actionIn: '28', status: 'Canceled', comment: '' },
 ]
 
-type LicenseNoteScope = 'license' | 'function' | 'item'
-
 type LicenseNote = {
   id: number
   text: string
   createdAt: string
   author: string
-  scope: LicenseNoteScope
   state: string
-  func?: string
-  item?: string
-  itemName?: string
-  licenseId?: number
+  func: string
+  item: string
+  itemName: string
+  licenseId: number
+  /** When true, note applies to every item in the same state licensing record. */
+  applyToAll: boolean
 }
 
 const LICENSE_NOTES_INIT: LicenseNote[] = [
@@ -1352,89 +1351,72 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     text: 'CA licenses tied to 1234 Bob Street — confirm address before any renewal packet goes out.',
     createdAt: '11/12/2026 10:14:22 AM',
     author: 'AD',
-    scope: 'license',
     state: 'CA',
+    func: 'Operational',
+    item: 'Type 02',
+    itemName: 'Winegrower',
+    licenseId: 6,
+    applyToAll: true,
   },
   {
     id: 2,
-    text: 'Operational function: need to update ownership docs before next bond rider.',
-    createdAt: '11/14/2026 02:41:08 PM',
-    author: 'GL',
-    scope: 'function',
-    state: 'CA',
-    func: 'Operational',
-  },
-  {
-    id: 3,
     text: 'Bond rider received. Keep this license active until TTB confirms the new bond number.',
     createdAt: '11/18/2026 09:05:33 AM',
     author: 'HI',
-    scope: 'item',
     state: 'CA',
     func: 'Operational',
     item: 'Type 02',
     itemName: 'Winegrower',
     licenseId: 6,
+    applyToAll: false,
   },
   {
-    id: 4,
-    text: 'Do not show this Type 02 note on the Bond row — item-scoped only.',
-    createdAt: '11/19/2026 04:22:11 PM',
-    author: 'AD',
-    scope: 'item',
-    state: 'CA',
-    func: 'Operational',
-    item: 'Type 02',
-    itemName: 'Winegrower',
-    licenseId: 6,
-  },
-  {
-    id: 5,
+    id: 3,
     text: 'Bond: state-specific reminder — certificate must stay current with Type 02.',
     createdAt: '11/10/2026 11:30:00 AM',
     author: 'WL',
-    scope: 'item',
     state: 'CA',
     func: 'Operational',
     item: 'Bond',
     itemName: 'Winegrower Bond',
     licenseId: 5,
+    applyToAll: false,
   },
   {
-    id: 6,
+    id: 4,
     text: 'Permit renewal packet sent to the client. Waiting on signed affidavit.',
     createdAt: '11/08/2026 03:15:44 PM',
     author: 'RN',
-    scope: 'item',
     state: 'AZ',
     func: 'DTC',
     item: 'Direct Shippers',
     itemName: 'Wine Direct Shipper Permit',
     licenseId: 2,
+    applyToAll: false,
   },
   {
-    id: 7,
+    id: 5,
     text: 'WA COA — client asked us to check back in June before renewing.',
     createdAt: '11/16/2026 01:08:19 PM',
     author: 'AD',
-    scope: 'item',
     state: 'WA',
     func: 'DTC',
     item: 'Certificate of Approval',
     itemName: 'COA',
     licenseId: 13,
+    applyToAll: false,
   },
   {
-    id: 8,
+    id: 6,
     text: 'Replaced by new permit',
     createdAt: '10/02/2026 08:55:02 AM',
     author: 'GL',
-    scope: 'item',
     state: 'FL',
     func: 'DTC',
     item: 'Wine Shipper',
     itemName: 'Direct Shipper',
     licenseId: 9,
+    applyToAll: false,
   },
 ]
 
@@ -1446,39 +1428,24 @@ type LicenseRowLike = {
   itemName: string
 }
 
-function licenseNoteApplies(note: LicenseNote, license: LicenseRowLike, mode: 'item' | 'applicable') {
+function licenseNoteApplies(note: LicenseNote, license: LicenseRowLike) {
   if (note.state !== license.state) return false
-  if (mode === 'item') {
-    return (
-      note.scope === 'item' &&
-      (note.licenseId === license.id ||
-        (note.func === license.func && note.item === license.item && (!note.itemName || note.itemName === license.itemName)))
-    )
-  }
-  if (note.scope === 'license') return true
-  if (note.scope === 'function') return note.func === license.func
+  if (note.applyToAll) return true
   return (
     note.licenseId === license.id ||
     (note.func === license.func && note.item === license.item && (!note.itemName || note.itemName === license.itemName))
   )
 }
 
-function notesForLicense(notes: LicenseNote[], license: LicenseRowLike, mode: 'item' | 'applicable') {
+function notesForLicense(notes: LicenseNote[], license: LicenseRowLike) {
   return notes
-    .filter(n => licenseNoteApplies(n, license, mode))
+    .filter(n => licenseNoteApplies(n, license))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-function licenseNoteScopeLabel(scope: LicenseNoteScope) {
-  if (scope === 'license') return 'License'
-  if (scope === 'function') return 'Function'
-  return 'Item'
-}
-
-function licenseNoteScopeChipClass(scope: LicenseNoteScope) {
-  if (scope === 'license') return 'bg-[#BBDCFC] text-[#3B4A59]'
-  if (scope === 'function') return 'bg-sky-50 text-sky-700'
-  return 'bg-[#12518c]/10 text-[#12518c]'
+function licenseNoteItemLabel(note: LicenseNote) {
+  const parts = [note.func, note.item || note.itemName].filter(Boolean)
+  return parts.join(' · ') || note.state
 }
 
 type QueryLicenseRow = {
@@ -17917,67 +17884,26 @@ function ReportSecretCell({ value, label }: { value: string; label: string }) {
   )
 }
 
-type NotesPreviewMode = '1' | '2' | '3'
-
-const NOTES_PREVIEW_OPTIONS: { id: NotesPreviewMode; label: string; hint: string }[] = [
-  { id: '1', label: '1', hint: 'Item-scoped drawer' },
-  { id: '2', label: '2', hint: 'Scoped modal + filters' },
-  { id: '3', label: '3', hint: 'Chips + expand panel' },
-]
-
-function NotesPreviewBanner({
-  value,
-  onChange,
-}: {
-  value: NotesPreviewMode
-  onChange: (mode: NotesPreviewMode) => void
-}) {
-  const active = NOTES_PREVIEW_OPTIONS.find(o => o.id === value)
+function NotesPreviewBanner() {
   return (
-    <div className="rounded-xl border border-[#12518c]/15 bg-[#12518c]/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="text-xs font-semibold text-slate-800">Notes preview (TC-1048)</p>
-        <p className="text-[11px] text-slate-500 mt-0.5">Toggle 1–3 to compare License Notes layouts for client review.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Notes UI</span>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-          {NOTES_PREVIEW_OPTIONS.map(option => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => onChange(option.id)}
-              title={option.hint}
-              className={`min-w-[28px] h-7 px-2 rounded-md text-xs font-bold transition-colors ${
-                value === option.id
-                  ? 'bg-[#12518c] text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-white hover:text-slate-900'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        {active && <span className="text-[11px] text-slate-500">{active.hint}</span>}
-      </div>
+    <div className="rounded-xl border border-[#12518c]/15 bg-[#12518c]/5 px-4 py-3">
+      <p className="text-xs font-semibold text-slate-800">Notes (TC-1048) — Option 2</p>
+      <p className="text-[11px] text-slate-500 mt-0.5">
+        Notes are per licensing item. Use “Apply to all items in this record” when a note should show on every item for that state.
+        Click Comment to open View License with notes highlighted; add or edit notes in Edit License.
+      </p>
     </div>
   )
 }
 
-function licenseNoteScopeCounts(notes: LicenseNote[]) {
-  const counts = { license: 0, function: 0, item: 0 }
-  for (const n of notes) counts[n.scope] += 1
-  return counts
-}
-
 function LicenseNoteTimelineItem({
   note,
-  showScope = false,
   highlighted = false,
+  showItemLabel = false,
 }: {
   note: LicenseNote
-  showScope?: boolean
   highlighted?: boolean
+  showItemLabel?: boolean
 }) {
   return (
     <div className={`relative pl-5 ${highlighted ? 'animate-[fadeIn_0.25s_ease-out]' : ''}`}>
@@ -17999,14 +17925,19 @@ function LicenseNoteTimelineItem({
           </span>
           <span className="text-xs font-semibold text-slate-800">{note.author}</span>
           <span className="text-[11px] tabular-nums text-slate-500">{note.createdAt}</span>
-          {showScope && (
-            <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold ${licenseNoteScopeChipClass(note.scope)}`}>
-              {licenseNoteScopeLabel(note.scope)}
+          {showItemLabel && (
+            <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600">
+              {licenseNoteItemLabel(note)}
+            </span>
+          )}
+          {note.applyToAll && (
+            <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#BBDCFC] text-[#3B4A59]">
+              All items in {note.state}
             </span>
           )}
           {highlighted && (
             <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#12518c] text-white">
-              New
+              Focused
             </span>
           )}
         </div>
@@ -18017,27 +17948,23 @@ function LicenseNoteTimelineItem({
 }
 
 function LicenseNotesAddForm({
-  defaultScope,
-  allowScopeChange,
   onSave,
   fullWidth = false,
   defaultOpen = false,
   onCancel,
 }: {
-  defaultScope: LicenseNoteScope
-  allowScopeChange: boolean
-  onSave: (text: string, scope: LicenseNoteScope) => void
+  onSave: (text: string, applyToAll: boolean) => void
   fullWidth?: boolean
   defaultOpen?: boolean
   onCancel?: () => void
 }) {
   const [text, setText] = useState('')
-  const [scope, setScope] = useState<LicenseNoteScope>(defaultScope)
+  const [applyToAll, setApplyToAll] = useState(false)
   const [open, setOpen] = useState(defaultOpen)
 
   const reset = () => {
     setText('')
-    setScope(defaultScope)
+    setApplyToAll(false)
     setOpen(false)
     onCancel?.()
   }
@@ -18045,7 +17972,7 @@ function LicenseNotesAddForm({
   const submit = () => {
     const trimmed = text.trim()
     if (!trimmed) return
-    onSave(trimmed, scope)
+    onSave(trimmed, applyToAll)
     reset()
   }
 
@@ -18066,30 +17993,6 @@ function LicenseNotesAddForm({
 
   return (
     <div className="rounded-xl border border-[#12518c]/15 bg-[#12518c]/[0.03] p-3.5 space-y-3">
-      {allowScopeChange && (
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">Scope</p>
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-            {(['item', 'function', 'license'] as LicenseNoteScope[]).map(s => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setScope(s)}
-                className={`px-2.5 h-7 rounded-md text-[11px] font-semibold transition-colors ${
-                  scope === s ? 'bg-[#12518c] text-white' : 'text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {licenseNoteScopeLabel(s)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!allowScopeChange && (
-        <p className="text-[11px] text-slate-500">
-          Scoped to <span className="font-semibold text-slate-700">{licenseNoteScopeLabel(defaultScope)}</span>
-        </p>
-      )}
       <textarea
         value={text}
         onChange={e => setText(e.target.value)}
@@ -18097,6 +18000,17 @@ function LicenseNotesAddForm({
         placeholder="Write a note…"
         className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#12518c]/25 focus:border-[#12518c]/40 resize-y min-h-[72px]"
       />
+      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={applyToAll}
+          onChange={e => setApplyToAll(e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#12518c] focus:ring-[#12518c]/30"
+        />
+        <span className="text-xs text-slate-600 leading-snug">
+          Apply this note to all items within this licensing record
+        </span>
+      </label>
       <div className="flex items-center justify-end gap-2">
         <button
           type="button"
@@ -18118,325 +18032,57 @@ function LicenseNotesAddForm({
   )
 }
 
-function LicenseNotesDrawer({
-  license,
+function LicenseItemNotesPanel({
   notes,
   highlightedNoteId,
-  onClose,
   onAdd,
+  title = 'Notes',
+  editable = true,
 }: {
-  license: LicenseRowLike
   notes: LicenseNote[]
   highlightedNoteId?: number | null
-  onClose: () => void
-  onAdd: (text: string, scope: LicenseNoteScope) => void
+  onAdd?: (text: string, applyToAll: boolean) => void
+  title?: string
+  editable?: boolean
 }) {
-  const itemNotes = notesForLicense(notes, license, 'item')
-  const subtitle = [license.state, license.func, license.item, license.itemName].filter(Boolean).join(' · ')
-
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end">
-      <button
-        type="button"
-        className="absolute inset-0 bg-slate-900/35 backdrop-blur-[1px] animate-[fadeOverlay_0.22s_ease-out]"
-        aria-label="Close drawer"
-        onClick={onClose}
-      />
-      <aside className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl border-l border-slate-200 animate-[slideInRight_0.28s_cubic-bezier(0.22,1,0.36,1)]">
-        <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
-          <span className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#12518c]/10 text-[#12518c]">
-            <MessageSquare size={16} strokeWidth={1.5} aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Item notes</p>
-            <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-900" title={license.item || license.itemName}>
-              {license.item || license.itemName || 'License'}
-            </h3>
-            <p className="mt-0.5 truncate text-[11px] text-slate-500" title={subtitle}>
-              {subtitle}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Close"
-          >
-            <X size={15} strokeWidth={1.5} aria-hidden />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
-          {itemNotes.length === 0 ? (
-            <p className="text-sm text-slate-400 text-center py-8">No item-scoped notes yet.</p>
-          ) : (
-            <div className="relative space-y-3 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
-              {itemNotes.map(note => (
-                <LicenseNoteTimelineItem
-                  key={note.id}
-                  note={note}
-                  highlighted={highlightedNoteId === note.id}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-slate-100 bg-white px-5 py-4">
-          <LicenseNotesAddForm defaultScope="item" allowScopeChange={false} onSave={onAdd} fullWidth />
-        </div>
-      </aside>
-    </div>
-  )
-}
-
-function LicenseNotesScopedModal({
-  license,
-  notes,
-  highlightedNoteId,
-  onClose,
-  onAdd,
-}: {
-  license: LicenseRowLike
-  notes: LicenseNote[]
-  highlightedNoteId?: number | null
-  onClose: () => void
-  onAdd: (text: string, scope: LicenseNoteScope) => void
-}) {
-  const [filter, setFilter] = useState<'all' | LicenseNoteScope>('all')
-  const [adding, setAdding] = useState(false)
-  const applicable = notesForLicense(notes, license, 'applicable')
-  const filtered =
-    filter === 'all' ? applicable : applicable.filter(n => n.scope === filter)
-  const subtitle = [license.state, license.func, license.item].filter(Boolean).join(' · ')
-  const filters: { id: 'all' | LicenseNoteScope; label: string }[] = [
-    { id: 'all', label: 'All applicable' },
-    { id: 'license', label: 'License' },
-    { id: 'function', label: 'Function' },
-    { id: 'item', label: 'Item' },
-  ]
-
-  return (
-    <AddressModalShell maxWidth="max-w-xl" onClose={onClose}>
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-xl bg-[#12518c]/10 text-[#12518c] flex items-center justify-center flex-shrink-0">
-            <MessageSquare size={16} strokeWidth={1.4} aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-slate-900">License Notes</h3>
-            <p className="text-[11px] text-slate-500 truncate">{subtitle}</p>
-          </div>
-        </div>
-        <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Close">
-          <X size={14} strokeWidth={1.5} aria-hidden />
-        </button>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-800">{title}</p>
+        <span className="text-[11px] text-slate-500">
+          {notes.length} note{notes.length === 1 ? '' : 's'}
+        </span>
       </div>
-
-      <div className="px-5 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
-        <div className="flex flex-wrap gap-1.5">
-          {filters.map(f => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`px-2.5 h-7 rounded-lg text-[11px] font-semibold transition-colors ${
-                filter === f.id
-                  ? 'bg-[#12518c] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-              }`}
-            >
-              {f.label}
-            </button>
+      {notes.length === 0 ? (
+        <p className="text-sm text-slate-400 py-2">No notes for this item yet.</p>
+      ) : (
+        <div className="relative space-y-3 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
+          {notes.map(note => (
+            <LicenseNoteTimelineItem
+              key={note.id}
+              note={note}
+              showItemLabel={note.applyToAll}
+              highlighted={highlightedNoteId === note.id}
+            />
           ))}
         </div>
-
-        {filtered.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-6">No notes for this filter.</p>
-        ) : (
-          <div className="relative space-y-3 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
-            {filtered.map(note => (
-              <LicenseNoteTimelineItem
-                key={note.id}
-                note={note}
-                showScope
-                highlighted={highlightedNoteId === note.id}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
-        {adding ? (
-          <LicenseNotesAddForm
-            defaultScope="item"
-            allowScopeChange
-            defaultOpen
-            onCancel={() => setAdding(false)}
-            onSave={(text, scope) => {
-              onAdd(text, scope)
-              setFilter('all')
-              setAdding(false)
-            }}
-          />
-        ) : (
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 bg-white hover:bg-slate-50 transition-colors"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#12518c] hover:bg-[#0e4173] transition-colors"
-            >
-              <Plus size={14} strokeWidth={1.75} aria-hidden />
-              Add note
-            </button>
-          </div>
-        )}
-      </div>
-    </AddressModalShell>
-  )
-}
-
-function LicenseNotesExpandPanel({
-  license,
-  notes,
-  highlightedNoteId,
-  onAdd,
-}: {
-  license: LicenseRowLike
-  notes: LicenseNote[]
-  highlightedNoteId?: number | null
-  onAdd: (text: string, scope: LicenseNoteScope) => void
-}) {
-  const applicable = notesForLicense(notes, license, 'applicable')
-  return (
-    <div className="rounded-xl border border-[#12518c]/15 bg-[#12518c]/[0.03] p-4 space-y-3 animate-[fadeIn_0.2s_ease-out]">
-      <div>
-        <p className="text-xs font-semibold text-slate-800">Notes for this row</p>
-        <p className="text-[11px] text-slate-500 mt-0.5">Only applicable license / function / item notes are listed.</p>
-      </div>
-      <LicenseNotesAddForm defaultScope="item" allowScopeChange onSave={onAdd} />
-      {applicable.length === 0 ? (
-        <p className="text-sm text-slate-400 py-2">No applicable notes.</p>
-      ) : (
-        <div className="space-y-2.5">
-          {applicable.map(note => {
-            const highlighted = highlightedNoteId === note.id
-            return (
-              <div
-                key={note.id}
-                className={`rounded-xl px-3.5 py-3 ${
-                  highlighted
-                    ? 'border-2 border-[#12518c]/40 bg-[#12518c]/[0.06] ring-2 ring-[#12518c]/15 animate-[fadeIn_0.25s_ease-out]'
-                    : 'border border-slate-200 bg-white'
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold ${licenseNoteScopeChipClass(note.scope)}`}>
-                    {licenseNoteScopeLabel(note.scope)}
-                  </span>
-                  <span className="text-[11px] tabular-nums text-slate-500">{note.createdAt}</span>
-                  <span className="text-[11px] font-semibold text-slate-600">{note.author}</span>
-                  {highlighted && (
-                    <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#12518c] text-white">
-                      New
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1.5 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{note.text}</p>
-              </div>
-            )
-          })}
-        </div>
       )}
+      {editable && onAdd && <LicenseNotesAddForm onSave={onAdd} fullWidth />}
     </div>
   )
 }
 
 function LicenseCommentCell({
-  mode,
   license,
   notes,
   onOpen,
 }: {
-  mode: NotesPreviewMode
   license: LicenseRowLike
   notes: LicenseNote[]
   onOpen: () => void
 }) {
-  if (mode === '1') {
-    const itemNotes = notesForLicense(notes, license, 'item')
-    const latest = itemNotes[0]
-    return (
-      <button
-        type="button"
-        onClick={e => {
-          e.stopPropagation()
-          onOpen()
-        }}
-        className="w-full max-w-[180px] text-left group"
-        title={latest?.text || 'Open item notes'}
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate text-sm text-slate-600 group-hover:text-[#12518c]">
-            {latest?.text || '—'}
-          </span>
-          {itemNotes.length > 0 && (
-            <span className="shrink-0 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#12518c]/10 px-1.5 text-[10px] font-bold text-[#12518c]">
-              {itemNotes.length}
-            </span>
-          )}
-        </span>
-      </button>
-    )
-  }
-
-  if (mode === '2') {
-    const applicable = notesForLicense(notes, license, 'applicable')
-    const latest = applicable[0]
-    return (
-      <button
-        type="button"
-        onClick={e => {
-          e.stopPropagation()
-          onOpen()
-        }}
-        className="w-full max-w-[180px] text-left group"
-        title={latest?.text || 'Open notes'}
-      >
-        {applicable.length === 0 ? (
-          <span className="text-sm text-slate-400">—</span>
-        ) : (
-          <span className="block min-w-0">
-            <span className="text-[11px] font-semibold text-[#12518c]">
-              {applicable.length} note{applicable.length === 1 ? '' : 's'}
-            </span>
-            <span className="mt-0.5 block truncate text-sm text-slate-600 group-hover:text-[#12518c]">
-              {latest.text}
-            </span>
-          </span>
-        )}
-      </button>
-    )
-  }
-
-  const applicable = notesForLicense(notes, license, 'applicable')
-  const counts = licenseNoteScopeCounts(applicable)
-  const chips = (
-    [
-      { scope: 'item' as const, count: counts.item, short: 'Item' },
-      { scope: 'function' as const, count: counts.function, short: 'Func' },
-      { scope: 'license' as const, count: counts.license, short: 'Lic' },
-    ] satisfies { scope: LicenseNoteScope; count: number; short: string }[]
-  ).filter(c => c.count > 0)
-
+  const applicable = notesForLicense(notes, license)
+  const latest = applicable[0]
   return (
     <button
       type="button"
@@ -18444,20 +18090,20 @@ function LicenseCommentCell({
         e.stopPropagation()
         onOpen()
       }}
-      className="flex flex-wrap items-center gap-1 max-w-[200px] text-left"
-      title="Expand notes"
+      className="w-full max-w-[180px] text-left group"
+      title={latest?.text || 'Open View License with notes'}
     >
-      {chips.length === 0 ? (
+      {applicable.length === 0 ? (
         <span className="text-sm text-slate-400">—</span>
       ) : (
-        chips.map(c => (
-          <span
-            key={c.scope}
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${licenseNoteScopeChipClass(c.scope)}`}
-          >
-            {c.short} · {c.count}
+        <span className="block min-w-0">
+          <span className="text-[11px] font-semibold text-[#12518c]">
+            {applicable.length} note{applicable.length === 1 ? '' : 's'}
           </span>
-        ))
+          <span className="mt-0.5 block truncate text-sm text-slate-600 group-hover:text-[#12518c]">
+            {latest.text}
+          </span>
+        </span>
       )}
     </button>
   )
@@ -18563,11 +18209,9 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
     subtitle: string
     notes: { label: string; text: string }[]
   } | null>(null)
-  const [notesPreviewMode, setNotesPreviewMode] = useState<NotesPreviewMode>('1')
   const [licenseNotes, setLicenseNotes] = useState<LicenseNote[]>(LICENSE_NOTES_INIT)
-  const [notesTarget, setNotesTarget] = useState<LicenseRow | null>(null)
-  const [expandedNotesId, setExpandedNotesId] = useState<number | null>(null)
   const [highlightedNoteId, setHighlightedNoteId] = useState<number | null>(null)
+  const [focusNotesInView, setFocusNotesInView] = useState(false)
   const [editLicense, setEditLicense] = useState<LicenseRow | null>(licensePopup === 'edit' ? sampleLicense : null)
   const [reportLicense, setReportLicense] = useState<LicenseRow | null>(null)
   const [deleteId, setDeleteId] = useState<number | null>(licensePopup === 'delete' ? sampleLicense.id : null)
@@ -18607,7 +18251,7 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
 
   const filteredLicenses = licenses.filter(l => {
     const q = search.toLowerCase()
-    const rowNotes = notesForLicense(licenseNotes, l, notesPreviewMode === '1' ? 'item' : 'applicable')
+    const rowNotes = notesForLicense(licenseNotes, l)
     const matchesSearch =
       !q ||
       [l.state, l.cityCounty, l.func, l.item, l.itemName, l.licenseNo, l.status, l.comment].some(v =>
@@ -18627,28 +18271,25 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
   })
 
   const openLicenseNotes = (license: LicenseRow) => {
-    if (notesPreviewMode === '3') {
-      setExpandedNotesId(prev => (prev === license.id ? null : license.id))
-      setNotesTarget(null)
-      return
-    }
-    setExpandedNotesId(null)
-    setNotesTarget(license)
+    setFocusNotesInView(true)
+    setViewLicense(license)
+    const latest = notesForLicense(licenseNotes, license)[0]
+    setHighlightedNoteId(latest?.id ?? null)
   }
 
-  const addLicenseNote = (license: LicenseRow, text: string, scope: LicenseNoteScope) => {
+  const addLicenseNote = (license: LicenseRow, text: string, applyToAll: boolean) => {
     const nextId = Math.max(0, ...licenseNotes.map(n => n.id)) + 1
     const note: LicenseNote = {
       id: nextId,
       text,
       createdAt: formatPersonNoteTimestamp(),
       author: 'HI',
-      scope,
       state: license.state,
-      func: scope === 'license' ? undefined : license.func,
-      item: scope === 'item' ? license.item : undefined,
-      itemName: scope === 'item' ? license.itemName : undefined,
-      licenseId: scope === 'item' ? license.id : undefined,
+      func: license.func,
+      item: license.item,
+      itemName: license.itemName,
+      licenseId: license.id,
+      applyToAll,
     }
     setLicenseNotes(prev => [note, ...prev])
     setHighlightedNoteId(nextId)
@@ -18839,12 +18480,12 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
           text: row.comment.trim(),
           createdAt: formatPersonNoteTimestamp(),
           author: 'HI',
-          scope: 'item',
           state: row.state,
           func: row.func,
           item: row.item,
           itemName: row.itemName,
           licenseId: row.id,
+          applyToAll: false,
         }
         nextId += 1
         return note
@@ -18889,17 +18530,7 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
   return (
     <div className="space-y-4 animate-[fadeIn_0.25s_ease-out]">
       <ListingHeading title={visibleSubTab} />
-      {visibleSubTab === 'Licensing Summary' && (
-        <NotesPreviewBanner
-          value={notesPreviewMode}
-          onChange={mode => {
-            setNotesPreviewMode(mode)
-            setNotesTarget(null)
-            setExpandedNotesId(null)
-            setHighlightedNoteId(null)
-          }}
-        />
-      )}
+      {visibleSubTab === 'Licensing Summary' && <NotesPreviewBanner />}
       {/* Sub-tabs */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-visible">
         <div className="flex items-center gap-3 px-2 pr-4 border-b border-slate-100">
@@ -19049,11 +18680,15 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
                     </tr>
                   ) : (
                     filteredLicenses.map((l, i) => (
-                      <Fragment key={l.id}>
                         <tr
+                          key={l.id}
                           onClick={() => openLicenseNotes(l)}
                           className={`border-b border-slate-100 transition-colors cursor-pointer hover:bg-[#12518c]/5 ${
-                            expandedNotesId === l.id ? 'bg-[#12518c]/[0.06]' : i % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'
+                            viewLicense?.id === l.id && focusNotesInView
+                              ? 'bg-[#12518c]/[0.06]'
+                              : i % 2 === 1
+                                ? 'bg-slate-50/40'
+                                : 'bg-white'
                           }`}
                         >
                           {licenseCols.show('state') && <td className="px-3 py-3 text-sm font-semibold text-slate-800 whitespace-nowrap">{l.state}</td>}
@@ -19087,7 +18722,6 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
                           {licenseCols.show('comment') && (
                             <td className="px-3 py-3 whitespace-nowrap max-w-[200px]">
                               <LicenseCommentCell
-                                mode={notesPreviewMode}
                                 license={l}
                                 notes={licenseNotes}
                                 onOpen={() => openLicenseNotes(l)}
@@ -19096,7 +18730,15 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
                           )}
                           <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
                             <div className="flex items-center justify-center gap-0.5">
-                              <button type="button" onClick={() => setViewLicense(l)} className="p-1.5 rounded-md text-slate-400 hover:text-[#12518c] hover:bg-[#12518c]/10 transition-colors" title="View">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFocusNotesInView(false)
+                                  setViewLicense(l)
+                                }}
+                                className="p-1.5 rounded-md text-slate-400 hover:text-[#12518c] hover:bg-[#12518c]/10 transition-colors"
+                                title="View"
+                              >
                                 <Eye size={15} strokeWidth={1.5} aria-hidden />
                               </button>
                               <button type="button" onClick={() => setEditLicense(l)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="Edit">
@@ -19113,19 +18755,6 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
                             </div>
                           </td>
                         </tr>
-                        {notesPreviewMode === '3' && expandedNotesId === l.id && (
-                          <tr className="border-b border-slate-100 bg-[#12518c]/[0.03]">
-                            <td colSpan={licenseCols.visibleCount + 1} className="px-4 py-3">
-                              <LicenseNotesExpandPanel
-                                license={l}
-                                notes={licenseNotes}
-                                highlightedNoteId={highlightedNoteId}
-                                onAdd={(text, scope) => addLicenseNote(l, text, scope)}
-                              />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
                     ))
                   )}
                 </tbody>
@@ -19405,39 +19034,21 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
         />
       )}
 
-      {notesTarget && notesPreviewMode === '1' && (
-        <LicenseNotesDrawer
-          license={notesTarget}
-          notes={licenseNotes}
-          highlightedNoteId={highlightedNoteId}
-          onClose={() => {
-            setNotesTarget(null)
-            setHighlightedNoteId(null)
-          }}
-          onAdd={(text, scope) => addLicenseNote(notesTarget, text, scope)}
-        />
-      )}
-
-      {notesTarget && notesPreviewMode === '2' && (
-        <LicenseNotesScopedModal
-          license={notesTarget}
-          notes={licenseNotes}
-          highlightedNoteId={highlightedNoteId}
-          onClose={() => {
-            setNotesTarget(null)
-            setHighlightedNoteId(null)
-          }}
-          onAdd={(text, scope) => addLicenseNote(notesTarget, text, scope)}
-        />
-      )}
-
       {viewLicense && (
         <ViewLicenseModal
           license={viewLicense}
-          onClose={() => setViewLicense(null)}
+          notes={notesForLicense(licenseNotes, viewLicense)}
+          highlightedNoteId={highlightedNoteId}
+          focusNotes={focusNotesInView}
+          onClose={() => {
+            setViewLicense(null)
+            setFocusNotesInView(false)
+            setHighlightedNoteId(null)
+          }}
           onEdit={() => {
             setEditLicense(viewLicense)
             setViewLicense(null)
+            setFocusNotesInView(false)
           }}
         />
       )}
@@ -19468,6 +19079,9 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
         <AddLicenseModal
           companyId={companyId}
           license={editLicense}
+          notes={notesForLicense(licenseNotes, editLicense)}
+          highlightedNoteId={highlightedNoteId}
+          onAddNote={(text, applyToAll) => addLicenseNote(editLicense, text, applyToAll)}
           onClose={() => setEditLicense(null)}
           onSave={data => {
             if (Array.isArray(data)) return
@@ -22568,11 +22182,17 @@ type LicenseSavePayload = {
 function AddLicenseModal({
   companyId,
   license,
+  notes = [],
+  highlightedNoteId = null,
+  onAddNote,
   onClose,
   onSave,
 }: {
   companyId: number
   license?: (typeof COMPANY_LICENSES)[number] | null
+  notes?: LicenseNote[]
+  highlightedNoteId?: number | null
+  onAddNote?: (text: string, applyToAll: boolean) => void
   onClose: () => void
   onSave: (data: LicenseSavePayload | LicenseSavePayload[], addAnother: boolean) => void
 }) {
@@ -23300,7 +22920,7 @@ function AddLicenseModal({
         )}
 
         {/* Shared comments — only when not using per-item comments */}
-        {!showItemListing && (
+        {!showItemListing && !isEdit && (
           <div>
             <OwnershipFormLabel>Comments</OwnershipFormLabel>
             <p className="text-[11px] text-slate-400 mb-2 -mt-1">Comments entered here appear on the License Summary and export.</p>
@@ -23321,6 +22941,24 @@ function AddLicenseModal({
               />
             </div>
           </div>
+        )}
+
+        {isEdit && (
+          <section className="rounded-xl border border-slate-200 overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-[#12518c]/10 bg-[#12518c]/5 px-4 py-2.5">
+              <MessageSquare size={14} strokeWidth={1.4} className="text-[#12518c]" aria-hidden />
+              <h4 className="text-xs font-semibold text-slate-800">Item Notes</h4>
+            </div>
+            <div className="p-4">
+              <LicenseItemNotesPanel
+                title={`Notes for ${license?.item || license?.itemName || 'this item'}`}
+                notes={notes}
+                highlightedNoteId={highlightedNoteId}
+                onAdd={onAddNote}
+                editable={!!onAddNote}
+              />
+            </div>
+          </section>
         )}
       </div>
 
@@ -23398,10 +23036,16 @@ function ReadOnlyValue({ label, value, className = '' }: { label: string; value:
 
 function ViewLicenseModal({
   license,
+  notes = [],
+  highlightedNoteId = null,
+  focusNotes = false,
   onClose,
   onEdit,
 }: {
   license: (typeof COMPANY_LICENSES)[number]
+  notes?: LicenseNote[]
+  highlightedNoteId?: number | null
+  focusNotes?: boolean
   onClose: () => void
   onEdit: () => void
 }) {
@@ -23411,6 +23055,15 @@ function ViewLicenseModal({
   const title = license.itemName || license.item || 'License'
   const showUrgentTiming =
     license.actionIn === 'Expired' || (!doesNotExpire && Number(license.actionIn) <= 30)
+  const notesRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!focusNotes) return
+    const timer = window.setTimeout(() => {
+      notesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [focusNotes, license.id])
 
   return (
     <AddressModalShell maxWidth="max-w-2xl" onClose={onClose}>
@@ -23449,7 +23102,7 @@ function ViewLicenseModal({
           <ReadOnlyValue label="Type" value={isFederal ? 'Federal' : 'State'} />
         </div>
 
-        <section className="rounded-xl border border-slate-200 overflow-hidden">
+        <section className={`rounded-xl border overflow-hidden ${focusNotes ? 'border-[#12518c]/40 ring-2 ring-[#12518c]/10' : 'border-slate-200'}`}>
           <ViewSectionHeader
             title="License Setup"
             icon={
@@ -23524,22 +23177,33 @@ function ViewLicenseModal({
           </div>
         </section>
 
-        {license.comment && (
-          <section className="rounded-xl border border-slate-200 overflow-hidden">
-            <ViewSectionHeader
-              title="Comment"
-              icon={
-                <MessageSquare size={14} strokeWidth={1.4} aria-hidden />
-              }
+        <section
+          ref={notesRef}
+          className={`rounded-xl border overflow-hidden ${
+            focusNotes ? 'border-[#12518c]/50 ring-2 ring-[#12518c]/15' : 'border-slate-200'
+          }`}
+        >
+          <ViewSectionHeader
+            title="Notes"
+            icon={
+              <MessageSquare size={14} strokeWidth={1.4} aria-hidden />
+            }
+          />
+          <div className="p-4 space-y-3">
+            <LicenseItemNotesPanel
+              notes={notes}
+              highlightedNoteId={highlightedNoteId}
+              editable={false}
+              title={`Notes for ${title}`}
             />
-            <div className="p-4">
-              <p className="text-sm text-slate-700 leading-relaxed">{license.comment}</p>
-            </div>
-          </section>
-        )}
+            <p className="text-[11px] text-slate-500">
+              To add or edit notes, open Edit License for this item.
+            </p>
+          </div>
+        </section>
       </div>
 
-      <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end">
+      <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2">
         <button type="button" onClick={onEdit} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#12518c] hover:bg-[#0e4173] transition-colors">
           <Pencil size={13} strokeWidth={1.5} aria-hidden />
           Edit
