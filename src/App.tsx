@@ -17884,18 +17884,6 @@ function ReportSecretCell({ value, label }: { value: string; label: string }) {
   )
 }
 
-function NotesPreviewBanner() {
-  return (
-    <div className="rounded-xl border border-[#12518c]/15 bg-[#12518c]/5 px-4 py-3">
-      <p className="text-xs font-semibold text-slate-800">Notes (TC-1048) — Option 2</p>
-      <p className="text-[11px] text-slate-500 mt-0.5">
-        Notes are per licensing item. Use “Apply to all items in this record” when a note should show on every item for that state.
-        Click Comment to open View License with notes highlighted; add or edit notes in Edit License.
-      </p>
-    </div>
-  )
-}
-
 function LicenseNoteTimelineItem({
   note,
   highlighted = false,
@@ -18530,7 +18518,6 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
   return (
     <div className="space-y-4 animate-[fadeIn_0.25s_ease-out]">
       <ListingHeading title={visibleSubTab} />
-      {visibleSubTab === 'Licensing Summary' && <NotesPreviewBanner />}
       {/* Sub-tabs */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-visible">
         <div className="flex items-center gap-3 px-2 pr-4 border-b border-slate-100">
