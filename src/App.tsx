@@ -1315,20 +1315,23 @@ const COMPANY_OWNERSHIP = [
 ]
 
 const COMPANY_LICENSES = [
-  { id: 1, state: 'AI', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: '', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Active', comment: '' },
-  { id: 2, state: 'AZ', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Wine Direct Shipper Permit', licenseNo: '09080016', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Pending', comment: 'Permit renewal packet sent to the client. Waiting on signed affidavit.' },
-  { id: 3, state: 'CA', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: '', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Inactive', comment: '' },
-  { id: 4, state: 'CA', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Direct Shipper Permit', licenseNo: 'DS121', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Canceled', comment: '' },
-  { id: 5, state: 'CA', cityCounty: '', func: 'Operational', item: 'Bond', itemName: 'Winegrower Bond', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Expired', comment: '' },
-  { id: 6, state: 'CA', cityCounty: '', func: 'Operational', item: 'Type 02', itemName: 'Winegrower', licenseNo: '58279', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Active', comment: 'Bond rider received. Keep this license active until TTB confirms the new bond number.' },
-  { id: 7, state: 'CO', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Wine Direct Shipper Permit', licenseNo: '03-99999-0000', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Pending', comment: '' },
-  { id: 8, state: 'CT', cityCounty: '', func: 'DTC', item: 'Wine Shipper', itemName: 'Out-of-State Shipper', licenseNo: 'Asdfasdf', renewalDue: '04/28/2026', expiration: '04/28/2026', actionIn: 'Expired', status: 'Inactive', comment: '' },
-  { id: 9, state: 'FL', cityCounty: 'Miami-Dade', func: 'DTC', item: 'Wine Shipper', itemName: 'Direct Shipper', licenseNo: 'FL-4412', renewalDue: '02/14/2026', expiration: '02/14/2026', actionIn: 'Expired', status: 'Canceled', comment: 'Replaced by new permit' },
-  { id: 10, state: 'NY', cityCounty: '', func: 'DTC', item: 'Out-of-State Shipper', itemName: 'Direct Wine Shipper', licenseNo: 'NY-8821', renewalDue: '05/01/2026', expiration: '05/01/2026', actionIn: '12', status: 'Expired', comment: '' },
-  { id: 11, state: 'TX', cityCounty: '', func: 'Wholesale', item: 'Nonresident Seller', itemName: 'Nonresident Seller Permit', licenseNo: 'TX-10044', renewalDue: '03/22/2026', expiration: '03/22/2026', actionIn: 'Expired', status: 'Pending', comment: '' },
-  { id: 12, state: 'TTB', cityCounty: '', func: 'Operational', item: 'Basic Permit', itemName: 'Basic Permit', licenseNo: '12345', renewalDue: '07/11/2026', expiration: '07/11/2026', actionIn: '45', status: 'Active', comment: '' },
-  { id: 13, state: 'WA', cityCounty: 'King', func: 'DTC', item: 'Certificate of Approval', itemName: 'COA', licenseNo: 'WA-2201', renewalDue: '01/30/2026', expiration: '01/30/2026', actionIn: 'Expired', status: 'Inactive', comment: '' },
-  { id: 14, state: 'OR', cityCounty: '', func: 'Wholesale', item: 'Certificate of Authority', itemName: 'Certificate of Authority', licenseNo: 'OR-5510', renewalDue: '06/01/2026', expiration: '06/01/2026', actionIn: '28', status: 'Canceled', comment: '' },
+  { id: 1, recordId: 1, state: 'AI', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: '', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Active', comment: '' },
+  { id: 2, recordId: 2, state: 'AZ', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Wine Direct Shipper Permit', licenseNo: '09080016', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Pending', comment: 'Permit renewal packet sent to the client. Waiting on signed affidavit.' },
+  { id: 3, recordId: 3, state: 'CA', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: '', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Inactive', comment: '' },
+  { id: 4, recordId: 4, state: 'CA', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Direct Shipper Permit', licenseNo: 'DS121', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Canceled', comment: '' },
+  // Same licensing record — Bond + Type 02 (demo for linked items / apply-to-all notes)
+  { id: 5, recordId: 101, state: 'CA', cityCounty: '', func: 'Operational', item: 'Bond', itemName: 'Winegrower Bond', licenseNo: '', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Expired', comment: '' },
+  { id: 6, recordId: 101, state: 'CA', cityCounty: '', func: 'Operational', item: 'Type 02', itemName: 'Winegrower', licenseNo: '58279', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Active', comment: 'Bond rider received. Keep this license active until TTB confirms the new bond number.' },
+  { id: 7, recordId: 7, state: 'CO', cityCounty: '', func: 'DTC', item: 'Direct Shippers', itemName: 'Wine Direct Shipper Permit', licenseNo: '03-99999-0000', renewalDue: '', expiration: '', actionIn: 'Expired', status: 'Pending', comment: '' },
+  { id: 8, recordId: 8, state: 'CT', cityCounty: '', func: 'DTC', item: 'Wine Shipper', itemName: 'Out-of-State Shipper', licenseNo: 'Asdfasdf', renewalDue: '04/28/2026', expiration: '04/28/2026', actionIn: 'Expired', status: 'Inactive', comment: '' },
+  { id: 9, recordId: 9, state: 'FL', cityCounty: 'Miami-Dade', func: 'DTC', item: 'Wine Shipper', itemName: 'Direct Shipper', licenseNo: 'FL-4412', renewalDue: '02/14/2026', expiration: '02/14/2026', actionIn: 'Expired', status: 'Canceled', comment: 'Replaced by new permit' },
+  { id: 10, recordId: 10, state: 'NY', cityCounty: '', func: 'DTC', item: 'Out-of-State Shipper', itemName: 'Direct Wine Shipper', licenseNo: 'NY-8821', renewalDue: '05/01/2026', expiration: '05/01/2026', actionIn: '12', status: 'Expired', comment: '' },
+  { id: 11, recordId: 11, state: 'TX', cityCounty: '', func: 'Wholesale', item: 'Nonresident Seller', itemName: 'Nonresident Seller Permit', licenseNo: 'TX-10044', renewalDue: '03/22/2026', expiration: '03/22/2026', actionIn: 'Expired', status: 'Pending', comment: '' },
+  { id: 12, recordId: 12, state: 'TTB', cityCounty: '', func: 'Operational', item: 'Basic Permit', itemName: 'Basic Permit', licenseNo: '12345', renewalDue: '07/11/2026', expiration: '07/11/2026', actionIn: '45', status: 'Active', comment: '' },
+  // Same licensing record — two WA items
+  { id: 13, recordId: 113, state: 'WA', cityCounty: 'King', func: 'DTC', item: 'Certificate of Approval', itemName: 'COA', licenseNo: 'WA-2201', renewalDue: '01/30/2026', expiration: '01/30/2026', actionIn: 'Expired', status: 'Inactive', comment: '' },
+  { id: 15, recordId: 113, state: 'WA', cityCounty: 'King', func: 'Wholesale', item: 'Certificate of Authority', itemName: 'Certificate of Authority', licenseNo: 'WA-3302', renewalDue: '03/15/2026', expiration: '03/15/2026', actionIn: 'Expired', status: 'Active', comment: '' },
+  { id: 14, recordId: 14, state: 'OR', cityCounty: '', func: 'Wholesale', item: 'Certificate of Authority', itemName: 'Certificate of Authority', licenseNo: 'OR-5510', renewalDue: '06/01/2026', expiration: '06/01/2026', actionIn: '28', status: 'Canceled', comment: '' },
 ]
 
 type LicenseNote = {
@@ -1341,7 +1344,8 @@ type LicenseNote = {
   item: string
   itemName: string
   licenseId: number
-  /** When true, note applies to every item in the same state licensing record. */
+  recordId: number
+  /** When true, note applies to every item in the same licensing record. */
   applyToAll: boolean
 }
 
@@ -1356,6 +1360,7 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Type 02',
     itemName: 'Winegrower',
     licenseId: 6,
+    recordId: 101,
     applyToAll: true,
   },
   {
@@ -1368,6 +1373,7 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Type 02',
     itemName: 'Winegrower',
     licenseId: 6,
+    recordId: 101,
     applyToAll: false,
   },
   {
@@ -1380,6 +1386,7 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Bond',
     itemName: 'Winegrower Bond',
     licenseId: 5,
+    recordId: 101,
     applyToAll: false,
   },
   {
@@ -1392,6 +1399,7 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Direct Shippers',
     itemName: 'Wine Direct Shipper Permit',
     licenseId: 2,
+    recordId: 2,
     applyToAll: false,
   },
   {
@@ -1404,6 +1412,7 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Certificate of Approval',
     itemName: 'COA',
     licenseId: 13,
+    recordId: 113,
     applyToAll: false,
   },
   {
@@ -1416,12 +1425,27 @@ const LICENSE_NOTES_INIT: LicenseNote[] = [
     item: 'Wine Shipper',
     itemName: 'Direct Shipper',
     licenseId: 9,
+    recordId: 9,
+    applyToAll: false,
+  },
+  {
+    id: 7,
+    text: 'WA wholesale COA — confirm importer name before next shipment.',
+    createdAt: '11/20/2026 10:22:11 AM',
+    author: 'AD',
+    state: 'WA',
+    func: 'Wholesale',
+    item: 'Certificate of Authority',
+    itemName: 'Certificate of Authority',
+    licenseId: 15,
+    recordId: 113,
     applyToAll: false,
   },
 ]
 
 type LicenseRowLike = {
   id: number
+  recordId: number
   state: string
   func: string
   item: string
@@ -1429,11 +1453,13 @@ type LicenseRowLike = {
 }
 
 function licenseNoteApplies(note: LicenseNote, license: LicenseRowLike) {
-  if (note.state !== license.state) return false
-  if (note.applyToAll) return true
+  if (note.applyToAll) return note.recordId === license.recordId
+  if (note.licenseId === license.id) return true
   return (
-    note.licenseId === license.id ||
-    (note.func === license.func && note.item === license.item && (!note.itemName || note.itemName === license.itemName))
+    note.recordId === license.recordId &&
+    note.func === license.func &&
+    note.item === license.item &&
+    (!note.itemName || note.itemName === license.itemName)
   )
 }
 
@@ -1441,6 +1467,15 @@ function notesForLicense(notes: LicenseNote[], license: LicenseRowLike) {
   return notes
     .filter(n => licenseNoteApplies(n, license))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+function licensesInRecord<T extends { recordId: number; id: number; func: string; item: string }>(
+  licenses: T[],
+  license: { recordId: number }
+) {
+  return licenses
+    .filter(l => l.recordId === license.recordId)
+    .sort((a, b) => a.func.localeCompare(b.func) || a.item.localeCompare(b.item) || a.id - b.id)
 }
 
 function licenseNoteItemLabel(note: LicenseNote) {
@@ -17920,7 +17955,7 @@ function LicenseNoteTimelineItem({
           )}
           {note.applyToAll && (
             <span className="inline-flex px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#BBDCFC] text-[#3B4A59]">
-              All items in {note.state}
+              All items in this licensing record
             </span>
           )}
           {highlighted && (
@@ -18026,15 +18061,29 @@ function LicenseItemNotesPanel({
   onAdd,
   title = 'Notes',
   editable = true,
+  compact = false,
 }: {
   notes: LicenseNote[]
   highlightedNoteId?: number | null
   onAdd?: (text: string, applyToAll: boolean) => void
   title?: string
   editable?: boolean
+  /** Show latest note first; expand to reveal the full trail. */
+  compact?: boolean
 }) {
+  const [expanded, setExpanded] = useState(() => !compact || notes.some(n => n.id === highlightedNoteId))
+  const PREVIEW_COUNT = 1
+  const hasMore = compact && notes.length > PREVIEW_COUNT
+  const visibleNotes = !compact || expanded ? notes : notes.slice(0, PREVIEW_COUNT)
+
+  useEffect(() => {
+    if (highlightedNoteId != null && notes.some(n => n.id === highlightedNoteId)) {
+      setExpanded(true)
+    }
+  }, [highlightedNoteId, notes])
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-slate-800">{title}</p>
         <span className="text-[11px] text-slate-500">
@@ -18042,21 +18091,174 @@ function LicenseItemNotesPanel({
         </span>
       </div>
       {notes.length === 0 ? (
-        <p className="text-sm text-slate-400 py-2">No notes for this item yet.</p>
+        <p className="text-sm text-slate-400 py-1">No notes yet.</p>
       ) : (
-        <div className="relative space-y-3 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
-          {notes.map(note => (
-            <LicenseNoteTimelineItem
-              key={note.id}
-              note={note}
-              showItemLabel={note.applyToAll}
-              highlighted={highlightedNoteId === note.id}
-            />
-          ))}
+        <div className="space-y-2">
+          <div className="relative space-y-2.5 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-slate-200">
+            {visibleNotes.map(note => (
+              <LicenseNoteTimelineItem
+                key={note.id}
+                note={note}
+                showItemLabel={note.applyToAll}
+                highlighted={highlightedNoteId === note.id}
+              />
+            ))}
+          </div>
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => setExpanded(v => !v)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#12518c] hover:text-[#0e4173] transition-colors"
+            >
+              {expanded ? (
+                <>
+                  <ChevronDown size={12} strokeWidth={1.75} className="rotate-180" aria-hidden />
+                  Show less
+                </>
+              ) : (
+                <>
+                  <ChevronDown size={12} strokeWidth={1.75} aria-hidden />
+                  Show {notes.length - PREVIEW_COUNT} more note{notes.length - PREVIEW_COUNT === 1 ? '' : 's'}
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
       {editable && onAdd && <LicenseNotesAddForm onSave={onAdd} fullWidth />}
     </div>
+  )
+}
+
+function LicensingRecordItemsPanel<
+  T extends {
+    id: number
+    recordId: number
+    state: string
+    func: string
+    item: string
+    itemName: string
+    licenseNo: string
+    status: string
+  },
+>({
+  items,
+  focusedId,
+  allNotes,
+  highlightedNoteId = null,
+  focusItemId = null,
+  editable = false,
+  onAddNote,
+}: {
+  items: T[]
+  focusedId: number
+  allNotes: LicenseNote[]
+  highlightedNoteId?: number | null
+  focusItemId?: number | null
+  editable?: boolean
+  onAddNote?: (item: T, text: string, applyToAll: boolean) => void
+}) {
+  const focusRef = useRef<HTMLDivElement | null>(null)
+  const [openId, setOpenId] = useState<number | null>(focusedId)
+
+  useEffect(() => {
+    setOpenId(focusedId)
+  }, [focusedId])
+
+  useEffect(() => {
+    if (focusItemId == null) return
+    setOpenId(focusItemId)
+    const timer = window.setTimeout(() => {
+      focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [focusItemId])
+
+  return (
+    <section className="rounded-xl border border-slate-200 overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-[#12518c]/10 bg-[#12518c]/5 px-4 py-2.5">
+        <List size={14} strokeWidth={1.4} className="text-[#12518c]" aria-hidden />
+        <h4 className="text-xs font-semibold text-slate-800">Items in this licensing record</h4>
+        <span className="ml-auto text-[11px] text-slate-500">
+          {items.length} item{items.length === 1 ? '' : 's'}
+        </span>
+      </div>
+      <div className="divide-y divide-slate-100 bg-white">
+        {items.map(item => {
+          const itemNotes = notesForLicense(allNotes, item)
+          const isFocused = item.id === focusedId
+          const isOpen = openId === item.id
+          const latest = itemNotes[0]
+          const shouldFocus = focusItemId != null && item.id === focusItemId
+
+          return (
+            <div
+              key={item.id}
+              ref={shouldFocus ? focusRef : undefined}
+              className={isFocused ? 'bg-[#12518c]/[0.03]' : 'bg-white'}
+            >
+              <button
+                type="button"
+                onClick={() => setOpenId(prev => (prev === item.id ? null : item.id))}
+                className="w-full flex items-start gap-2.5 px-4 py-3 text-left hover:bg-slate-50/80 transition-colors"
+                aria-expanded={isOpen}
+              >
+                <span className="mt-0.5 text-slate-400 flex-shrink-0">
+                  {isOpen ? (
+                    <ChevronDown size={14} strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold text-slate-800 truncate">
+                      {item.itemName || item.item || 'Untitled item'}
+                    </span>
+                    {isFocused && (
+                      <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#12518c] text-white">
+                        Selected
+                      </span>
+                    )}
+                    <QueryStatusPill status={item.status} />
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-500 truncate">
+                    {item.func}
+                    {item.item ? ` · ${item.item}` : ''}
+                    {item.licenseNo ? ` · ${item.licenseNo}` : ''}
+                  </p>
+                  {!isOpen && (
+                    <p className="mt-1 text-[11px] text-slate-500 truncate">
+                      {itemNotes.length === 0
+                        ? 'No notes'
+                        : `${itemNotes.length} note${itemNotes.length === 1 ? '' : 's'}${
+                            latest ? ` · ${latest.text}` : ''
+                          }`}
+                    </p>
+                  )}
+                </div>
+              </button>
+              {isOpen && (
+                <div className="px-4 pb-3.5 pl-10">
+                  <LicenseItemNotesPanel
+                    title="Notes"
+                    notes={itemNotes}
+                    highlightedNoteId={highlightedNoteId}
+                    compact
+                    editable={editable && !!onAddNote}
+                    onAdd={
+                      editable && onAddNote
+                        ? (text, applyToAll) => onAddNote(item, text, applyToAll)
+                        : undefined
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -18277,6 +18479,7 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
       item: license.item,
       itemName: license.itemName,
       licenseId: license.id,
+      recordId: license.recordId,
       applyToAll,
     }
     setLicenseNotes(prev => [note, ...prev])
@@ -18473,6 +18676,7 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
           item: row.item,
           itemName: row.itemName,
           licenseId: row.id,
+          recordId: row.recordId,
           applyToAll: false,
         }
         nextId += 1
@@ -18482,24 +18686,26 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
     })
   }
 
-  const addLicense = (data: Omit<LicenseRow, 'id'>, addAnother: boolean) => {
+  const addLicense = (data: Omit<LicenseRow, 'id' | 'recordId'>, addAnother: boolean) => {
     let created: LicenseRow | null = null
     setLicenses(prev => {
       const nextId = Math.max(0, ...prev.map(l => l.id)) + 1
-      created = { id: nextId, ...data }
+      const nextRecordId = Math.max(0, ...prev.map(l => l.recordId)) + 1
+      created = { id: nextId, recordId: nextRecordId, ...data }
       return [created, ...prev]
     })
     if (created) seedNotesForLicenses([created])
     if (!addAnother) setAddOpen(false)
   }
 
-  const addLicensesBatch = (rows: Omit<LicenseRow, 'id'>[], addAnother: boolean) => {
+  const addLicensesBatch = (rows: Omit<LicenseRow, 'id' | 'recordId'>[], addAnother: boolean) => {
     if (rows.length === 0) return
     let created: LicenseRow[] = []
     setLicenses(prev => {
       let nextId = Math.max(0, ...prev.map(l => l.id)) + 1
+      const nextRecordId = Math.max(0, ...prev.map(l => l.recordId)) + 1
       created = rows.map(data => {
-        const row = { id: nextId, ...data }
+        const row: LicenseRow = { ...data, id: nextId, recordId: nextRecordId }
         nextId += 1
         return row
       })
@@ -18509,9 +18715,11 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
     if (!addAnother) setAddOpen(false)
   }
 
-  const updateLicense = (data: Omit<LicenseRow, 'id'>) => {
+  const updateLicense = (data: LicenseSavePayload) => {
     if (!editLicense) return
-    setLicenses(prev => prev.map(l => (l.id === editLicense.id ? { ...l, ...data } : l)))
+    setLicenses(prev =>
+      prev.map(l => (l.id === editLicense.id ? { ...l, ...data, recordId: l.recordId } : l))
+    )
     setEditLicense(null)
   }
 
@@ -19024,7 +19232,8 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
       {viewLicense && (
         <ViewLicenseModal
           license={viewLicense}
-          notes={notesForLicense(licenseNotes, viewLicense)}
+          linkedLicenses={licensesInRecord(licenses, viewLicense)}
+          allNotes={licenseNotes}
           highlightedNoteId={highlightedNoteId}
           focusNotes={focusNotesInView}
           onClose={() => {
@@ -19066,9 +19275,10 @@ function CompanyLicensesPage({ companyId }: { companyId: number }) {
         <AddLicenseModal
           companyId={companyId}
           license={editLicense}
-          notes={notesForLicense(licenseNotes, editLicense)}
+          linkedLicenses={licensesInRecord(licenses, editLicense)}
+          allNotes={licenseNotes}
           highlightedNoteId={highlightedNoteId}
-          onAddNote={(text, applyToAll) => addLicenseNote(editLicense, text, applyToAll)}
+          onAddNote={(item, text, applyToAll) => addLicenseNote(item, text, applyToAll)}
           onClose={() => setEditLicense(null)}
           onSave={data => {
             if (Array.isArray(data)) return
@@ -22169,7 +22379,8 @@ type LicenseSavePayload = {
 function AddLicenseModal({
   companyId,
   license,
-  notes = [],
+  linkedLicenses = [],
+  allNotes = [],
   highlightedNoteId = null,
   onAddNote,
   onClose,
@@ -22177,13 +22388,20 @@ function AddLicenseModal({
 }: {
   companyId: number
   license?: (typeof COMPANY_LICENSES)[number] | null
-  notes?: LicenseNote[]
+  linkedLicenses?: (typeof COMPANY_LICENSES)[number][]
+  allNotes?: LicenseNote[]
   highlightedNoteId?: number | null
-  onAddNote?: (text: string, applyToAll: boolean) => void
+  onAddNote?: (item: (typeof COMPANY_LICENSES)[number], text: string, applyToAll: boolean) => void
   onClose: () => void
   onSave: (data: LicenseSavePayload | LicenseSavePayload[], addAnother: boolean) => void
 }) {
   const isEdit = Boolean(license)
+  const recordItems =
+    isEdit && license
+      ? linkedLicenses.length > 0
+        ? linkedLicenses
+        : [license]
+      : []
   const STATE_CODES = [
     'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
     'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
@@ -22508,7 +22726,7 @@ function AddLicenseModal({
   }
 
   return (
-    <AddressModalShell maxWidth="max-w-2xl" onClose={onClose}>
+    <AddressModalShell maxWidth={isEdit ? 'max-w-3xl' : 'max-w-2xl'} onClose={onClose}>
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-9 h-9 rounded-xl bg-[#12518c]/10 text-[#12518c] flex items-center justify-center flex-shrink-0">
@@ -22517,7 +22735,9 @@ function AddLicenseModal({
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-slate-900">{isEdit ? 'Company — Update License' : 'Company — Add License'}</h3>
             <p className="text-[11px] text-slate-500 truncate">
-              {isEdit && license ? `${license.state} · ${license.func}${license.licenseNo ? ` · ${license.licenseNo}` : ''}` : `Company ID ${companyId}`}
+              {isEdit && license
+                ? `${license.state} · ${license.func}${license.licenseNo ? ` · ${license.licenseNo}` : ''}${recordItems.length > 1 ? ` · ${recordItems.length} linked items` : ''}`
+                : `Company ID ${companyId}`}
             </p>
           </div>
         </div>
@@ -22930,22 +23150,15 @@ function AddLicenseModal({
           </div>
         )}
 
-        {isEdit && (
-          <section className="rounded-xl border border-slate-200 overflow-hidden">
-            <div className="flex items-center gap-2 border-b border-[#12518c]/10 bg-[#12518c]/5 px-4 py-2.5">
-              <MessageSquare size={14} strokeWidth={1.4} className="text-[#12518c]" aria-hidden />
-              <h4 className="text-xs font-semibold text-slate-800">Item Notes</h4>
-            </div>
-            <div className="p-4">
-              <LicenseItemNotesPanel
-                title={`Notes for ${license?.item || license?.itemName || 'this item'}`}
-                notes={notes}
-                highlightedNoteId={highlightedNoteId}
-                onAdd={onAddNote}
-                editable={!!onAddNote}
-              />
-            </div>
-          </section>
+        {isEdit && license && (
+          <LicensingRecordItemsPanel
+            items={recordItems}
+            focusedId={license.id}
+            allNotes={allNotes}
+            highlightedNoteId={highlightedNoteId}
+            editable={!!onAddNote}
+            onAddNote={onAddNote}
+          />
         )}
       </div>
 
@@ -23023,14 +23236,16 @@ function ReadOnlyValue({ label, value, className = '' }: { label: string; value:
 
 function ViewLicenseModal({
   license,
-  notes = [],
+  linkedLicenses = [],
+  allNotes = [],
   highlightedNoteId = null,
   focusNotes = false,
   onClose,
   onEdit,
 }: {
   license: (typeof COMPANY_LICENSES)[number]
-  notes?: LicenseNote[]
+  linkedLicenses?: (typeof COMPANY_LICENSES)[number][]
+  allNotes?: LicenseNote[]
   highlightedNoteId?: number | null
   focusNotes?: boolean
   onClose: () => void
@@ -23042,18 +23257,10 @@ function ViewLicenseModal({
   const title = license.itemName || license.item || 'License'
   const showUrgentTiming =
     license.actionIn === 'Expired' || (!doesNotExpire && Number(license.actionIn) <= 30)
-  const notesRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    if (!focusNotes) return
-    const timer = window.setTimeout(() => {
-      notesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 80)
-    return () => window.clearTimeout(timer)
-  }, [focusNotes, license.id])
+  const recordItems = linkedLicenses.length > 0 ? linkedLicenses : [license]
 
   return (
-    <AddressModalShell maxWidth="max-w-2xl" onClose={onClose}>
+    <AddressModalShell maxWidth="max-w-3xl" onClose={onClose}>
       <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
         <div className="flex items-start gap-2.5 min-w-0">
           <span className="w-9 h-9 rounded-xl bg-[#12518c]/10 text-[#12518c] flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -23063,6 +23270,7 @@ function ViewLicenseModal({
             <h3 className="text-sm font-semibold text-slate-900 truncate" title={title}>{title}</h3>
             <p className="mt-0.5 text-[11px] text-slate-500 truncate">
               {license.state} · {license.func} · {license.licenseNo || 'N/A'}
+              {recordItems.length > 1 ? ` · ${recordItems.length} linked items` : ''}
             </p>
           </div>
         </div>
@@ -23089,7 +23297,7 @@ function ViewLicenseModal({
           <ReadOnlyValue label="Type" value={isFederal ? 'Federal' : 'State'} />
         </div>
 
-        <section className={`rounded-xl border overflow-hidden ${focusNotes ? 'border-[#12518c]/40 ring-2 ring-[#12518c]/10' : 'border-slate-200'}`}>
+        <section className="rounded-xl border border-slate-200 overflow-hidden">
           <ViewSectionHeader
             title="License Setup"
             icon={
@@ -23102,7 +23310,7 @@ function ViewLicenseModal({
               <ReadOnlyValue label="Function" value={license.func} />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2.5">Item Details</p>
+              <p className="text-xs font-semibold text-slate-700 mb-2.5">Selected item</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ReadOnlyValue label="Item" value={license.item} />
                 <ReadOnlyValue label="City / County" value={license.cityCounty || '—'} />
@@ -23164,30 +23372,17 @@ function ViewLicenseModal({
           </div>
         </section>
 
-        <section
-          ref={notesRef}
-          className={`rounded-xl border overflow-hidden ${
-            focusNotes ? 'border-[#12518c]/50 ring-2 ring-[#12518c]/15' : 'border-slate-200'
-          }`}
-        >
-          <ViewSectionHeader
-            title="Notes"
-            icon={
-              <MessageSquare size={14} strokeWidth={1.4} aria-hidden />
-            }
-          />
-          <div className="p-4 space-y-3">
-            <LicenseItemNotesPanel
-              notes={notes}
-              highlightedNoteId={highlightedNoteId}
-              editable={false}
-              title={`Notes for ${title}`}
-            />
-            <p className="text-[11px] text-slate-500">
-              To add or edit notes, open Edit License for this item.
-            </p>
-          </div>
-        </section>
+        <LicensingRecordItemsPanel
+          items={recordItems}
+          focusedId={license.id}
+          allNotes={allNotes}
+          highlightedNoteId={highlightedNoteId}
+          focusItemId={focusNotes ? license.id : null}
+          editable={false}
+        />
+        <p className="text-[11px] text-slate-500 -mt-2">
+          To add or edit notes, open Edit License for this record.
+        </p>
       </div>
 
       <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2">
